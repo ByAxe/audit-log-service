@@ -11,7 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -19,7 +18,7 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "audit_events")
 public class JpaAuditEventEntity {
 
-  @Id private UUID id;
+  @Id private Long id;
 
   @Column(name = "recorded_at", nullable = false, updatable = false)
   private Instant recordedAt;
@@ -51,7 +50,7 @@ public class JpaAuditEventEntity {
   protected JpaAuditEventEntity() {}
 
   private JpaAuditEventEntity(
-      UUID id,
+      Long id,
       Instant recordedAt,
       String actor,
       Action action,

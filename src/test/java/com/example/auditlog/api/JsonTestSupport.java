@@ -10,5 +10,9 @@ final class JsonTestSupport {
   static String readString(MvcResult result, String path) throws Exception {
     return JsonPath.read(result.getResponse().getContentAsString(), path);
   }
+
+  static Number readNumber(MvcResult result, String path) throws Exception {
+    return JsonPath.read(result.getResponse().getContentAsString(), path);
+  }
 }
 

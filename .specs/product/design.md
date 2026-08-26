@@ -15,7 +15,7 @@ The service uses a layered package structure under `com.example.auditlog`.
 
 `AuditEventAppendController` accepts create requests and calls `AppendAuditEventService`.
 
-The append service validates required fields, generates the server timestamp and UUID, and writes through `AuditEventAppendRepository`.
+The append service validates required fields, generates the server timestamp and identifier, and writes through `AuditEventAppendRepository`.
 
 ## Query Path
 
@@ -27,7 +27,7 @@ The query service normalizes paging and delegates to `AuditEventReadRepository`.
 
 The `audit_events` table stores immutable events:
 
-- `id uuid primary key`
+- `id bigint primary key` from the `audit_events_id_seq` sequence
 - `recorded_at timestamptz not null`
 - `actor text not null`
 - `action text not null`

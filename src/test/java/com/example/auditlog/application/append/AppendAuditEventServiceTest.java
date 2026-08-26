@@ -33,7 +33,7 @@ class AppendAuditEventServiceTest {
                 "interactive login",
                 Map.of("ip", "10.0.0.1")));
 
-    assertThat(event.id()).isNotNull();
+    assertThat(event.id()).isEqualTo(13L);
     assertThat(event.recordedAt()).isEqualTo(Instant.parse("2026-04-20T12:00:00Z"));
     assertThat(event.actor()).isEqualTo("alice@example.com");
     assertThat(event.outcome()).isEqualTo(Outcome.ALLOWED);
@@ -62,6 +62,13 @@ class AppendAuditEventServiceTest {
   }
 
   private static class RecordingAppendRepository implements AuditEventAppendRepository {
+    private long lastId = 12;
+
+    @Override
+    public long nextId() {
+      return ++lastId;
+    }
+
     @Override
     public AuditEvent append(AuditEvent auditEvent) {
       return auditEvent;

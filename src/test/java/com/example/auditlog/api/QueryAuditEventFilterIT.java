@@ -35,11 +35,11 @@ class QueryAuditEventFilterIT {
             jsonPath(
                 "$.content[*].id",
                 contains(
-                    "00000000-0000-0000-0000-000000000011",
-                    "00000000-0000-0000-0000-000000000010",
-                    "00000000-0000-0000-0000-000000000007",
-                    "00000000-0000-0000-0000-000000000005",
-                    "00000000-0000-0000-0000-000000000002")));
+                    11,
+                    10,
+                    7,
+                    5,
+                    2)));
   }
 
   @Test
@@ -53,9 +53,9 @@ class QueryAuditEventFilterIT {
             jsonPath(
                 "$.content[*].id",
                 contains(
-                    "00000000-0000-0000-0000-000000000012",
-                    "00000000-0000-0000-0000-000000000007",
-                    "00000000-0000-0000-0000-000000000003")));
+                    12,
+                    7,
+                    3)));
   }
 
   @Test
@@ -68,7 +68,7 @@ class QueryAuditEventFilterIT {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalElements").value(1))
         .andExpect(
-            jsonPath("$.content[*].id", contains("00000000-0000-0000-0000-000000000007")));
+            jsonPath("$.content[*].id", contains(7)));
   }
 
   @Test

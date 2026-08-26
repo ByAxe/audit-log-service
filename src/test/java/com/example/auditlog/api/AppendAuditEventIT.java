@@ -51,7 +51,7 @@ class AppendAuditEventIT {
                         """))
             .andExpect(status().isCreated())
             .andExpect(
-                header().string("Location", matchesPattern(".*/api/v1/audit-events/[0-9a-f\\-]+$")))
+                header().string("Location", matchesPattern(".*/api/v1/audit-events/[0-9]+$")))
             .andExpect(jsonPath("$.id").isNotEmpty())
             .andExpect(jsonPath("$.recordedAt").isNotEmpty())
             .andExpect(jsonPath("$.actor").value("auditor@example.test"))
@@ -59,10 +59,10 @@ class AppendAuditEventIT {
             .andExpect(jsonPath("$.outcome").value("ALLOWED"))
             .andReturn();
 
-    var id = JsonTestSupport.readString(result, "$.id");
+    var id = JsonTestSupport.readNumber(result, "$.id");
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from audit_events where id = ?::uuid", Integer.class, id))
+                "select count(*) from audit_events where id = ?", Integer.class, id))
         .isOne();
   }
 
@@ -101,18 +101,18 @@ class AppendAuditEventIT {
 
   @Test
   void databaseRejectsUpdateAndDelete() {
-    var id = "00000000-0000-0000-0000-000000000001";
+    var id = 1;
 
     assertThatThrownBy(
             () ->
                 jdbcTemplate.update(
-                    "update audit_events set actor = ? where id = ?::uuid",
+                    "update audit_events set actor = ? where id = ?",
                     "mutated@example.com",
                     id))
         .isInstanceOf(DataAccessException.class);
 
     assertThatThrownBy(
-            () -> jdbcTemplate.update("delete from audit_events where id = ?::uuid", id))
+            () -> jdbcTemplate.update("delete from audit_events where id = ?", id))
         .isInstanceOf(DataAccessException.class);
   }
 }

@@ -3,10 +3,9 @@ package com.example.auditlog.domain;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
 
 public record AuditEvent(
-    UUID id,
+    Long id,
     Instant recordedAt,
     String actor,
     Action action,
@@ -26,7 +25,7 @@ public record AuditEvent(
   }
 
   public static AuditEvent create(
-      UUID id,
+      Long id,
       Instant recordedAt,
       String actor,
       Action action,

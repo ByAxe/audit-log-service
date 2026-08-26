@@ -5,10 +5,9 @@ import com.example.auditlog.domain.AuditEvent;
 import com.example.auditlog.domain.Outcome;
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 
 public record AuditEventResponse(
-    UUID id,
+    Long id,
     Instant recordedAt,
     String actor,
     Action action,
