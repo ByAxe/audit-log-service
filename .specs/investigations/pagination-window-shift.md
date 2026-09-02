@@ -39,16 +39,35 @@ slid down by exactly one row.
 
 ## Executable evidence
 
-`src/test/java/com/example/auditlog/query/PaginationWindowShiftIT.java` runs both
-scenarios through the public HTTP API against a real PostgreSQL container:
+`src/test/java/com/example/auditlog/query/PaginationWindowShiftIT.java` runs every scenario
+through the public HTTP API against a real PostgreSQL container.
+
+Characterizing the reported behaviour — both pass against unmodified production code,
+because they describe what the service does today:
 
 - `controlTraversalWithoutConcurrentAppendHasNoOverlap`
 - `appendBetweenPageRequestsShiftsTheOffsetWindow`
 
-The test reads identifiers and `totalElements` out of the responses rather than asserting
-on seeded literals, and it asserts positively that every identifier from page 0 is still
-retrievable after the append. Both scenarios pass against unmodified production code,
-because they characterize behaviour that exists today.
+Pinning the fix — both fail without it, and pass with it:
+
+- `snapshotIdPinsTheTraversalWhileTheJournalGrows` — traverses every page with one
+  `snapshotId`, and asserts that the bounded `totalElements` never moves, that no
+  identifier repeats, that the event appended mid-traversal never appears, and that the
+  number of events reached equals the bounded count, so nothing inside the boundary is
+  skipped. It also asserts that an unbounded read *does* see the new event, which is what
+  separates a pinned traversal from a frozen journal.
+- `equalRecordedAtIsOrderedByIdDescending` — writes four rows through `JdbcTemplate` under
+  a dedicated actor, two pairs sharing a `recordedAt`, interleaved so that insertion order,
+  identifier order and the expected order all differ. Against `recordedAt DESC` alone the
+  order within a pair is undefined and the assertion fails; with `recordedAt DESC, id DESC`
+  it is exact.
+
+The tests read identifiers and counts out of the responses rather than asserting on seeded
+literals, and they assert positively that every identifier from page 0 is still retrievable
+after an append. Result: `./gradlew test` is green, 24 tests, 0 skipped.
+
+What this evidence does *not* establish: that a client can obtain a correct `snapshotId`.
+The tests choose the boundary themselves, as test setup — see the handoff below.
 
 ## Confirmed mechanism
 

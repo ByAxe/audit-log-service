@@ -23,7 +23,10 @@ public class JpaAuditEventReadRepositoryAdapter implements AuditEventReadReposit
   @Override
   public AuditEventPage find(AuditEventSearch search) {
     var pageable =
-        PageRequest.of(search.page(), search.size(), Sort.by(Sort.Direction.DESC, "recordedAt"));
+        PageRequest.of(
+            search.page(),
+            search.size(),
+            Sort.by(Sort.Direction.DESC, "recordedAt").and(Sort.by(Sort.Direction.DESC, "id")));
     var page = repository.findAll(specificationFor(search), pageable);
     return new AuditEventPage(
         page.map(JpaAuditEventEntity::toDomain).toList(),
@@ -37,7 +40,8 @@ public class JpaAuditEventReadRepositoryAdapter implements AuditEventReadReposit
         .and(recordedAtGreaterThanOrEqualTo(search))
         .and(recordedAtLessThan(search))
         .and(actionEquals(search))
-        .and(outcomeEquals(search));
+        .and(outcomeEquals(search))
+        .and(idAtMostSnapshotId(search));
   }
 
   private Specification<JpaAuditEventEntity> actorEquals(AuditEventSearch search) {
@@ -85,6 +89,16 @@ public class JpaAuditEventReadRepositoryAdapter implements AuditEventReadReposit
             outcome ->
                 (root, query, criteriaBuilder) ->
                     criteriaBuilder.equal(root.get("outcome"), outcome))
+        .orElse(alwaysTrue());
+  }
+
+  private Specification<JpaAuditEventEntity> idAtMostSnapshotId(AuditEventSearch search) {
+    return Optional.of(search)
+        .flatMap(AuditEventSearch::snapshotId)
+        .<Specification<JpaAuditEventEntity>>map(
+            snapshotId ->
+                (root, query, criteriaBuilder) ->
+                    criteriaBuilder.lessThanOrEqualTo(root.get("id"), snapshotId))
         .orElse(alwaysTrue());
   }
 

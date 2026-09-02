@@ -9,6 +9,7 @@ public record AuditEventSearch(
     Optional<Instant> to,
     Optional<Action> action,
     Optional<Outcome> outcome,
+    Optional<Long> snapshotId,
     int page,
     int size) {
 
@@ -18,6 +19,7 @@ public record AuditEventSearch(
     to = to == null ? Optional.empty() : to;
     action = action == null ? Optional.empty() : action;
     outcome = outcome == null ? Optional.empty() : outcome;
+    snapshotId = snapshotId == null ? Optional.empty() : snapshotId;
     if (page < 0) {
       throw new IllegalArgumentException("page must be greater than or equal to 0");
     }

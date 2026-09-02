@@ -32,6 +32,7 @@ public class QueryAuditEventService {
             Optional.ofNullable(query.to()),
             Optional.ofNullable(query.action()),
             Optional.ofNullable(query.outcome()),
+            Optional.ofNullable(query.snapshotId()),
             page,
             size));
   }

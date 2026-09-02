@@ -28,8 +28,10 @@ public class AuditEventQueryController {
       @RequestParam(required = false) Action action,
       @RequestParam(required = false) Outcome outcome,
       @RequestParam(required = false) Integer page,
-      @RequestParam(required = false) Integer size) {
+      @RequestParam(required = false) Integer size,
+      @RequestParam(required = false) Long snapshotId) {
     return AuditEventPageResponse.fromDomain(
-        service.find(new AuditEventQuery(actor, from, to, action, outcome, page, size)));
+        service.find(
+            new AuditEventQuery(actor, from, to, action, outcome, page, size, snapshotId)));
   }
 }

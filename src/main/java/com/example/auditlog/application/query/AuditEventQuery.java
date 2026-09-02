@@ -11,4 +11,5 @@ public record AuditEventQuery(
     Action action,
     Outcome outcome,
     Integer page,
-    Integer size) {}
+    Integer size,
+    Long snapshotId) {}

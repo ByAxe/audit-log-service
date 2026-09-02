@@ -7,6 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.auditlog.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,16 +18,19 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Characterizes offset pagination while the journal is being appended to.
+ * Characterizes offset pagination while the journal is being appended to, and pins the snapshot
+ * boundary that makes a traversal stable.
  *
  * <p>Every assertion is derived from identifiers and counts read out of the responses, so the
- * scenarios do not depend on the seeded row set or on which test class ran first. The class appends
- * events, so it releases its context afterwards the same way {@code AppendAuditEventIT} does.
+ * scenarios do not depend on the seeded row set or on which test class ran first. The class writes
+ * to the journal, so it releases its context afterwards the same way {@code AppendAuditEventIT}
+ * does.
  *
  * <p>See {@code .specs/investigations/pagination-window-shift.md}.
  */
@@ -37,6 +44,8 @@ class PaginationWindowShiftIT {
   private static final int FULL_SCAN_SIZE = 200;
 
   @Autowired private MockMvc mockMvc;
+
+  @Autowired private JdbcTemplate jdbcTemplate;
 
   @Test
   void controlTraversalWithoutConcurrentAppendHasNoOverlap() throws Exception {
@@ -77,11 +86,97 @@ class PaginationWindowShiftIT {
         .contains(appendedId);
   }
 
+  @Test
+  void snapshotIdPinsTheTraversalWhileTheJournalGrows() throws Exception {
+    var firstPage = readPage(0);
+    var unboundedTotalBefore = firstPage.totalElements();
+    // Test setup only: the client picks a boundary it has already read past. The API does not
+    // report one — that is Session 3's question.
+    var boundary = Collections.max(firstPage.ids());
+    var boundedTotalBefore = readPage(0, boundary).totalElements();
+
+    var appendedId = appendEvent("snapshot-boundary-probe@example.test");
+    assertThat(appendedId)
+        .as("the appended event lands beyond the boundary the client pinned")
+        .isGreaterThan(boundary);
+    assertThat(readPage(0).totalElements())
+        .as("an unbounded read does see the new event")
+        .isEqualTo(unboundedTotalBefore + 1);
+
+    var traversed = new ArrayList<Long>();
+    for (var page = 0; ; page++) {
+      var bounded = readPage(page, boundary);
+      assertThat(bounded.totalElements())
+          .as("every bounded page reports the count as of the pinned boundary")
+          .isEqualTo(boundedTotalBefore);
+      if (bounded.ids().isEmpty()) {
+        break;
+      }
+      traversed.addAll(bounded.ids());
+    }
+
+    assertThat(traversed).as("no event is served twice").doesNotHaveDuplicates();
+    assertThat(traversed).as("the appended event stays outside the traversal").doesNotContain(appendedId);
+    assertThat(traversed).as("nothing beyond the boundary leaks in").allMatch(id -> id <= boundary);
+    assertThat(traversed)
+        .as("every event inside the boundary is reached, so the traversal has no gaps")
+        .hasSize((int) boundedTotalBefore);
+  }
+
+  @Test
+  void equalRecordedAtIsOrderedByIdDescending() {
+    var actor = "tie-break-probe@example.test";
+    var older = OffsetDateTime.of(2026, 1, 5, 10, 0, 0, 0, ZoneOffset.UTC);
+    var newer = OffsetDateTime.of(2026, 1, 5, 11, 0, 0, 0, ZoneOffset.UTC);
+
+    // Interleaved so that insertion order, id order and the expected order all differ.
+    var firstOlder = insertRow(actor, older);
+    var firstNewer = insertRow(actor, newer);
+    var secondOlder = insertRow(actor, older);
+    var secondNewer = insertRow(actor, newer);
+
+    assertThat(idsForActor(actor))
+        .as("recordedAt descending first, then id descending within each identical timestamp")
+        .containsExactly(secondNewer, firstNewer, secondOlder, firstOlder);
+  }
+
+  private List<Long> idsForActor(String actor) {
+    try {
+      return readPage(
+              get("/api/v1/audit-events")
+                  .param("actor", actor)
+                  .param("size", String.valueOf(FULL_SCAN_SIZE)))
+          .ids();
+    } catch (Exception e) {
+      throw new IllegalStateException("failed to read events for actor " + actor, e);
+    }
+  }
+
+  private Long insertRow(String actor, OffsetDateTime recordedAt) {
+    return jdbcTemplate.queryForObject(
+        """
+        insert into audit_events (recorded_at, actor, action, outcome)
+        values (?, ?, 'LOGIN', 'ALLOWED')
+        returning id
+        """,
+        Long.class,
+        recordedAt,
+        actor);
+  }
+
   private PageSnapshot readPage(int page) throws Exception {
-    return readPage(
+    return readPage(page, null);
+  }
+
+  private PageSnapshot readPage(int page, Long snapshotId) throws Exception {
+    var request =
         get("/api/v1/audit-events")
             .param("page", String.valueOf(page))
-            .param("size", String.valueOf(PAGE_SIZE)));
+            .param("size", String.valueOf(PAGE_SIZE));
+    if (snapshotId != null) {
+      request = request.param("snapshotId", String.valueOf(snapshotId));
+    }
+    return readPage(request);
   }
 
   private List<Long> readAllIds() throws Exception {
