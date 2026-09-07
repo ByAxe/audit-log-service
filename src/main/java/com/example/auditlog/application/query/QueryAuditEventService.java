@@ -14,6 +14,9 @@ public class QueryAuditEventService {
   private static final int DEFAULT_SIZE = 50;
   private static final int MAX_SIZE = 200;
 
+  /** Boundary reported for a first request issued against a journal that holds no events. */
+  private static final long EMPTY_JOURNAL_SNAPSHOT_ID = 0L;
+
   private final AuditEventReadRepository repository;
 
   public QueryAuditEventService(AuditEventReadRepository repository) {
@@ -32,8 +35,20 @@ public class QueryAuditEventService {
             Optional.ofNullable(query.to()),
             Optional.ofNullable(query.action()),
             Optional.ofNullable(query.outcome()),
-            Optional.ofNullable(query.snapshotId()),
+            resolveSnapshotId(query),
             page,
             size));
+  }
+
+  /**
+   * A client that repeats a boundary gets exactly that boundary back, {@code 0} included; the value
+   * is never recomputed mid-traversal. A request that carries none opens a new traversal bounded by
+   * the highest identifier in the journal, taken before any filter narrows the result.
+   */
+  private long resolveSnapshotId(AuditEventQuery query) {
+    if (query.snapshotId() != null) {
+      return query.snapshotId();
+    }
+    return repository.maxId().orElse(EMPTY_JOURNAL_SNAPSHOT_ID);
   }
 }

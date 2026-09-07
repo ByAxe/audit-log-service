@@ -90,8 +90,9 @@ class PaginationWindowShiftIT {
   void snapshotIdPinsTheTraversalWhileTheJournalGrows() throws Exception {
     var firstPage = readPage(0);
     var unboundedTotalBefore = firstPage.totalElements();
-    // Test setup only: the client picks a boundary it has already read past. The API does not
-    // report one — that is Session 3's question.
+    // The client picks its own boundary here rather than repeating the one the response now
+    // reports; a caller-supplied snapshotId must keep working unchanged. The reported boundary is
+    // covered by SnapshotBoundaryContractIT.
     var boundary = Collections.max(firstPage.ids());
     var boundedTotalBefore = readPage(0, boundary).totalElements();
 

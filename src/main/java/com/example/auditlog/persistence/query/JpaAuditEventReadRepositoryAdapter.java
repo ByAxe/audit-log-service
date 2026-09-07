@@ -32,7 +32,13 @@ public class JpaAuditEventReadRepositoryAdapter implements AuditEventReadReposit
         page.map(JpaAuditEventEntity::toDomain).toList(),
         page.getNumber(),
         page.getSize(),
-        page.getTotalElements());
+        page.getTotalElements(),
+        search.snapshotId());
+  }
+
+  @Override
+  public Optional<Long> maxId() {
+    return repository.findMaxId();
   }
 
   private Specification<JpaAuditEventEntity> specificationFor(AuditEventSearch search) {
@@ -93,13 +99,8 @@ public class JpaAuditEventReadRepositoryAdapter implements AuditEventReadReposit
   }
 
   private Specification<JpaAuditEventEntity> idAtMostSnapshotId(AuditEventSearch search) {
-    return Optional.of(search)
-        .flatMap(AuditEventSearch::snapshotId)
-        .<Specification<JpaAuditEventEntity>>map(
-            snapshotId ->
-                (root, query, criteriaBuilder) ->
-                    criteriaBuilder.lessThanOrEqualTo(root.get("id"), snapshotId))
-        .orElse(alwaysTrue());
+    return (root, query, criteriaBuilder) ->
+        criteriaBuilder.lessThanOrEqualTo(root.get("id"), search.snapshotId());
   }
 
   private Specification<JpaAuditEventEntity> alwaysTrue() {
