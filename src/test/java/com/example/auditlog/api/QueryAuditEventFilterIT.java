@@ -1,6 +1,7 @@
 package com.example.auditlog.api;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.stringContainsInOrder;
@@ -80,6 +81,14 @@ class QueryAuditEventFilterIT {
             jsonPath(
                 "$.message",
                 stringContainsInOrder(List.of("Invalid value 'MAYBE'", "parameter 'outcome'"))));
+  }
+
+  @Test
+  void snapshotIdBelowOneReturnsBadRequestWithClearMessage() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/audit-events").param("snapshotId", "0"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message", containsString("snapshotId")));
   }
 
   @Test

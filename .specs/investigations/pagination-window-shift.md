@@ -116,3 +116,12 @@ a stable traversal has to source a `snapshotId` on its own and repeat it on ever
 and a first request sent without `snapshotId` is bounded by nothing. How the client
 learns the effective boundary — and what the API should return so it does not have to
 guess — is out of scope here and is handed to Session 3.
+
+## Session 3 outcome
+
+Closed. Every response now reports the boundary it was read at as `snapshotId`: the value the
+client pinned, or — when it pinned none — the greatest `id` matching the same filters, resolved
+and applied by the read side. A client pins a traversal by repeating the `snapshotId` it received
+on page 0. `reportedSnapshotIdKeepsAdjacentPagesDisjointAcrossAnAppend` in
+`PaginationWindowShiftIT` is the same incident scenario as above, driven by the reported boundary
+instead of one the test chose for itself.

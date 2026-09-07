@@ -42,5 +42,9 @@ The service exposes:
 - `outcome`
 - `page`
 - `size`
+- `snapshotId`
 
-Results are sorted by `recordedAt` descending. `size` defaults to `50` and is capped at `200`.
+Results are sorted by `recordedAt` descending, then by `id` descending. `size` defaults to `50` and is capped at `200`.
+
+Every response reports the boundary it was read at as `snapshotId`. Repeat that value on the
+following pages to traverse a fixed result set while the journal keeps growing.

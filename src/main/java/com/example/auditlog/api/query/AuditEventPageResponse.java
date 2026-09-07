@@ -5,14 +5,15 @@ import com.example.auditlog.domain.AuditEventPage;
 import java.util.List;
 
 public record AuditEventPageResponse(
-    List<AuditEventResponse> content, int page, int size, long totalElements) {
+    List<AuditEventResponse> content, int page, int size, long totalElements, Long snapshotId) {
 
   public static AuditEventPageResponse fromDomain(AuditEventPage page) {
     return new AuditEventPageResponse(
         page.content().stream().map(AuditEventResponse::fromDomain).toList(),
         page.page(),
         page.size(),
-        page.totalElements());
+        page.totalElements(),
+        page.snapshotId());
   }
 }
 

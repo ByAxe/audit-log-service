@@ -27,6 +27,7 @@ class QueryAuditEventIT {
         .andExpect(jsonPath("$.page").value(0))
         .andExpect(jsonPath("$.size").value(3))
         .andExpect(jsonPath("$.totalElements").value(12))
+        .andExpect(jsonPath("$.snapshotId").value(12))
         .andExpect(jsonPath("$.content[0].id").value(12))
         .andExpect(jsonPath("$.content[0].recordedAt").value("2026-04-20T09:55:00Z"))
         .andExpect(jsonPath("$.content[1].id").value(11))
