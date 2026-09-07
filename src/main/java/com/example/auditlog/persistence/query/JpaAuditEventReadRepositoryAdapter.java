@@ -22,26 +22,46 @@ public class JpaAuditEventReadRepositoryAdapter implements AuditEventReadReposit
 
   @Override
   public AuditEventPage find(AuditEventSearch search) {
+    var filters = filtersFor(search);
+    var snapshotId = search.snapshotId().or(() -> greatestIdMatching(filters));
     var pageable =
         PageRequest.of(
             search.page(),
             search.size(),
             Sort.by(Sort.Direction.DESC, "recordedAt").and(Sort.by(Sort.Direction.DESC, "id")));
-    var page = repository.findAll(specificationFor(search), pageable);
+    var page = repository.findAll(boundedBy(filters, snapshotId), pageable);
     return new AuditEventPage(
         page.map(JpaAuditEventEntity::toDomain).toList(),
         page.getNumber(),
         page.getSize(),
-        page.getTotalElements());
+        page.getTotalElements(),
+        snapshotId.orElse(null));
   }
 
-  private Specification<JpaAuditEventEntity> specificationFor(AuditEventSearch search) {
+  private Specification<JpaAuditEventEntity> filtersFor(AuditEventSearch search) {
     return actorEquals(search)
         .and(recordedAtGreaterThanOrEqualTo(search))
         .and(recordedAtLessThan(search))
         .and(actionEquals(search))
-        .and(outcomeEquals(search))
-        .and(idAtMostSnapshotId(search));
+        .and(outcomeEquals(search));
+  }
+
+  /**
+   * The boundary a client gets when it did not pin one: the greatest identifier matching the same
+   * filters. Bounding the traversal by it is what keeps the offset window still while the journal
+   * grows, and reporting it is what frees the client from having to source a boundary itself.
+   */
+  private Optional<Long> greatestIdMatching(Specification<JpaAuditEventEntity> filters) {
+    return Optional.ofNullable(
+            repository.findBy(
+                filters,
+                query -> query.sortBy(Sort.by(Sort.Direction.DESC, "id")).limit(1).firstValue()))
+        .map(newest -> newest.toDomain().id());
+  }
+
+  private Specification<JpaAuditEventEntity> boundedBy(
+      Specification<JpaAuditEventEntity> filters, Optional<Long> snapshotId) {
+    return snapshotId.map(boundary -> filters.and(idAtMost(boundary))).orElse(filters);
   }
 
   private Specification<JpaAuditEventEntity> actorEquals(AuditEventSearch search) {
@@ -92,14 +112,9 @@ public class JpaAuditEventReadRepositoryAdapter implements AuditEventReadReposit
         .orElse(alwaysTrue());
   }
 
-  private Specification<JpaAuditEventEntity> idAtMostSnapshotId(AuditEventSearch search) {
-    return Optional.of(search)
-        .flatMap(AuditEventSearch::snapshotId)
-        .<Specification<JpaAuditEventEntity>>map(
-            snapshotId ->
-                (root, query, criteriaBuilder) ->
-                    criteriaBuilder.lessThanOrEqualTo(root.get("id"), snapshotId))
-        .orElse(alwaysTrue());
+  private Specification<JpaAuditEventEntity> idAtMost(Long snapshotId) {
+    return (root, query, criteriaBuilder) ->
+        criteriaBuilder.lessThanOrEqualTo(root.get("id"), snapshotId);
   }
 
   private Specification<JpaAuditEventEntity> alwaysTrue() {

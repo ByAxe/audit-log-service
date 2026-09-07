@@ -20,6 +20,9 @@ public record AuditEventSearch(
     action = action == null ? Optional.empty() : action;
     outcome = outcome == null ? Optional.empty() : outcome;
     snapshotId = snapshotId == null ? Optional.empty() : snapshotId;
+    if (snapshotId.filter(boundary -> boundary < 1).isPresent()) {
+      throw new IllegalArgumentException("snapshotId must be greater than or equal to 1");
+    }
     if (page < 0) {
       throw new IllegalArgumentException("page must be greater than or equal to 0");
     }

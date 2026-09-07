@@ -50,6 +50,10 @@ Filters:
 - `outcome`
 - `page`
 - `size`
+- `snapshotId`
+
+Every read reports the boundary it was read at, so a client can traverse pages over a fixed
+result set while the journal keeps growing.
 
 ## Vocabulary
 
