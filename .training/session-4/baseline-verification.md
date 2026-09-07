@@ -58,16 +58,71 @@ recompute the boundary on every request. 6 of 34 tests failed, across both new t
 and the pre-existing `PaginationWindowShiftIT`. The mutated copy was deleted and never
 reached this branch. See `evidence/03-hw3-suite-sensitivity-must-fail.txt`.
 
-### Why requirement 1 is pinned at the application layer
+### The filtered traversal, end to end
 
-For a first request, S is the journal maximum — so restricting to `id <= S` and not
-restricting at all return exactly the same rows. No HTTP-level assertion can tell the two
-apart in a sequential test, and an integration test that asserts `id <= S` over the content
-would pass against an implementation that reports the boundary and ignores it. That half of
-the contract is therefore pinned by `QueryAuditEventServiceTest`, which inspects the boundary
-the search actually ran with, and structurally by the read adapter, which uses one field both
-as the `id <= S` predicate and as the value it reports. An earlier draft of
-`SnapshotBoundaryContractIT` carried the vacuous assertion; it was removed and replaced by a
+The homework's headline scenario — a filtered traversal pinned to a reported boundary while
+the journal grows — is
+`SnapshotBoundaryContractIT.theBoundaryHoldsWhenTheActorFilterAlsoMatchesTheAppendedEvent`:
+
+```bash
+./gradlew test --tests 'com.example.auditlog.query.SnapshotBoundaryContractIT.theBoundaryHoldsWhenTheActorFilterAlsoMatchesTheAppendedEvent'
+```
+
+| Step of the scenario | Where it is asserted |
+| --- | --- |
+| First `GET actor=A, page=0, size=1`, no `snapshotId`, returns S | `read(request(actor, 0, 1, null))`; S is `firstPage.snapshotId()` |
+| The filter applies alongside the boundary | `firstPage.totalElements()` equals the three fixture events |
+| A new `actor=A` event is created after that GET completed | `appendEvent(actor)`, asserted `isGreaterThan(boundary)` |
+| Later pages use the same `actor=A` **and** the same S | `traverse(...)` → `request(actor, page, firstPage.size(), boundary)` |
+| Every response returns the same S | inside `traverse`: "every page of the traversal reports the boundary it was asked for" |
+| `totalElements` does not move | inside `traverse`: "the count is stable across the traversal" |
+| Originals complete, in order, no duplicates, no gaps | `containsExactlyElementsOf(expectedOrder)` over the concatenated pages |
+| The new event is excluded | `doesNotContain(appended)` |
+
+Both the `actor` and the `snapshotId` parameters are sent by the `request(...)` helper, so a
+grep for `param("actor"` does not reveal this and will suggest, wrongly, that no test pairs
+the two. An earlier version of this branch's hand-off report made exactly that mistake.
+
+### Why requirement 1 needs an application-layer test as well
+
+One narrow thing an HTTP test cannot settle: whether a **first** request — the one that
+resolves S itself, with no writer running concurrently — actually applied that S to its own
+result. There S is the journal maximum, so `id <= S` and no restriction at all select the same
+rows, and an `id <= S` assertion over the content would pass either way.
+
+This is a limit of that one scenario, not of HTTP testing. Where S is below the maximum, the
+integration tests do settle it: `anExplicitZeroBoundaryIsUsedAndReportedUnchanged`, and the
+two traversals that append past the boundary and watch the appended event stay out.
+
+For the first request the guarantee comes from
+`QueryAuditEventServiceTest.anAbsentBoundaryIsTakenFromTheHighestIdentifierInTheJournal`,
+which gives the service a known boundary and asserts the search ran with it:
+
+```bash
+./gradlew test --tests 'com.example.auditlog.application.query.QueryAuditEventServiceTest'
+```
+
+```java
+var repository = new RecordingReadRepository(Optional.of(99L));
+var page = service.find(query(null));
+assertThat(page.snapshotId()).isEqualTo(99L);              // the reported boundary
+assertThat(repository.lastSearch.snapshotId()).isEqualTo(99L); // the boundary the search ran with
+```
+
+**The proof boundary of that test.** Its read repository is a stub, so it establishes that the
+service resolves the boundary and passes it into the search parameters — and nothing else. It
+does not show the restriction is applied in SQL; `SnapshotBoundaryContractIT` shows that
+against a real PostgreSQL. Structurally the two cannot drift apart either: the read adapter
+uses the single `search.snapshotId()` field both as the `id <= S` predicate and as the value
+it reports.
+
+The companion tests hold the explicit case: `anExplicitBoundaryIsUsedAsGivenAndNeverRecomputed`
+asserts the journal is not consulted at all when the client supplied a boundary
+(`maxIdCalls == 0`), and `anExplicitZeroBoundaryIsNotTreatedAsAMissingParameter` does the same
+for `0`.
+
+An earlier draft of `SnapshotBoundaryContractIT` asserted `id <= S` over the first response's
+content. That assertion was vacuous for the reason above; it was removed and replaced by a
 comment saying why, rather than left in place looking like proof.
 
 ## Verification by another agent

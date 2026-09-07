@@ -10,8 +10,18 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * Covers boundary resolution at the application layer, where the journal can be made genuinely
- * empty. The integration tests run against a seeded database and cannot reach that case.
+ * Covers boundary resolution at the application layer: which boundary the service resolves, and
+ * that it hands exactly that boundary to the search it issues.
+ *
+ * <p><strong>What these tests prove, and what they do not.</strong> The read repository here is a
+ * stub. These tests establish that the service resolves the boundary correctly and passes it into
+ * the search parameters — nothing more. They say nothing about whether the restriction is really
+ * applied in SQL. That the resulting {@code id <= S} predicate actually filters rows in PostgreSQL
+ * is established by {@code SnapshotBoundaryContractIT} against a real database.
+ *
+ * <p>Two things are checked here rather than through HTTP because HTTP cannot reach them: a
+ * genuinely empty journal, which the seeded test database never is, and the boundary a first
+ * request's own search ran with, which is invisible from outside when S is the journal maximum.
  */
 class QueryAuditEventServiceTest {
 

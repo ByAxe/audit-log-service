@@ -67,12 +67,18 @@ class SnapshotBoundaryContractIT {
         .as("recordedAt descending, then id descending")
         .containsExactly(newest, middle, oldest);
     assertThat(response.totalElements()).isEqualTo(3);
-    // Nothing here can show that the boundary was *applied* to this first response: S is the
-    // journal maximum, so restricting to `id <= S` and not restricting at all return the same
-    // rows. Asserting `id <= S` over the content would pass against either. That half of the
-    // contract is pinned by QueryAuditEventServiceTest, which reads the boundary the search
-    // actually ran with, and structurally by the read adapter, which uses one field both as the
-    // predicate and as the reported value.
+    // This one scenario cannot show that the boundary was *applied*, and no assertion added
+    // here would fix that: on a first request with no writer running concurrently, S is the
+    // journal maximum, so `id <= S` and no restriction at all select the same rows. An
+    // `id <= S` assertion over this content would pass against an implementation that reports
+    // S and ignores it.
+    //
+    // Other scenarios in this class do settle it over HTTP, because there S is below the
+    // maximum: anExplicitZeroBoundaryIsUsedAndReportedUnchanged, and the two traversals that
+    // append past the boundary. For this particular request the guarantee comes from
+    // QueryAuditEventServiceTest, which reads the boundary the search actually ran with, and
+    // structurally from the read adapter, which uses one field both as the `id <= S` predicate
+    // and as the value it reports.
   }
 
   @Test
@@ -104,6 +110,14 @@ class SnapshotBoundaryContractIT {
         .isEqualTo(firstPage.totalElements() + 1);
   }
 
+  /**
+   * The filtered traversal end to end: a first {@code GET actor=A, page=0, size=1} with no
+   * {@code snapshotId} reports S; an event for the same actor is appended after that response is
+   * served; the remaining pages are read with the same {@code actor} and that same S. Note that
+   * {@code request(...)} sends both {@code actor} and {@code snapshotId}, and {@code traverse(...)}
+   * checks S and {@code totalElements} on every page — grepping for {@code param("actor"} will not
+   * show either.
+   */
   @Test
   void theBoundaryHoldsWhenTheActorFilterAlsoMatchesTheAppendedEvent() throws Exception {
     var actor = "boundary-filtered@example.test";

@@ -101,11 +101,24 @@ files.
    - assert B and the new A event are absent, `totalElements` holds, and every response
      returns the same S.
 
-   Tests for the filter, for the sort order and for `snapshotId` exist separately. The
-   combination does not. The behaviour it describes **already works** — you are pinning
-   working behaviour, so the test may well pass the first time you run it. That is the
-   expected outcome, not a sign you wrote it wrong. Do not change working code to make a new
-   test fail.
+   **Read the nearest existing test first.**
+   `SnapshotBoundaryContractIT.theBoundaryHoldsWhenTheActorFilterAlsoMatchesTheAppendedEvent`
+   already covers the filter, `size=1`, the first GET without `snapshotId`, the append after
+   it, and the remaining pages at the reported S. It differs in one element: its three A
+   events carry *distinct* `recordedAt` values, so `recordedAt DESC` alone fixes their order
+   and the `id DESC` tie-break never has to do anything. Your version gives the three A events
+   **one shared `recordedAt`**, which is the only arrangement where the tie-break, the filter,
+   the boundary and a concurrent append are all load-bearing in the same traversal. The
+   tie-break itself is tested alone by
+   `PaginationWindowShiftIT.equalRecordedAtIsOrderedByIdDescending`, on a single unpaginated
+   request with no boundary and no append.
+
+   So this is a one-element gap, not a blank page — say so when you describe it, and do not
+   claim the filtered-and-bounded traversal is untested.
+
+   The behaviour the test describes **already works** — you are pinning working behaviour, so
+   it may well pass the first time you run it. That is the expected outcome, not a sign you
+   wrote it wrong. Do not change working code to make a new test fail.
 
 Where the specification turns out to be thinner than you thought, that is the finding — not
 a detour.
