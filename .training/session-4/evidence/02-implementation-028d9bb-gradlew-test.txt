@@ -1,0 +1,32 @@
+# command: ./gradlew test
+# cwd: worktree of ByAxe/audit-log-service on session-4/start
+# revision: 028d9bbb0d07ca4194486f0a8a96ec06ebb77c14 (implementation + tests)
+# date: 2026-09-07T12:13:51Z
+# java: openjdk version "21.0.5" 2024-10-15 LTS (Temurin 21.0.5+11)
+# gradle wrapper: 8.14.4
+# docker server: 28.3.0
+#
+# --- gradle output (extract) ---
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :compileTestJava
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+> Task :test
+BUILD SUCCESSFUL in 38s
+4 actionable tasks: 2 executed, 2 up-to-date
+EXIT=0
+#
+# ---
+# --- parsed from build/test-results/test/*.xml ---
+# com.example.auditlog.api.AppendAuditEventIT                    tests=4 failures=0 errors=0 skipped=0 time=0.434s
+# com.example.auditlog.api.QueryAuditEventFilterIT               tests=5 failures=0 errors=0 skipped=0 time=0.061s
+# com.example.auditlog.api.QueryAuditEventIT                     tests=3 failures=0 errors=0 skipped=0 time=0.025s
+# com.example.auditlog.application.append.AppendAuditEventServiceTest tests=3 failures=0 errors=0 skipped=0 time=0.002s
+# com.example.auditlog.application.query.QueryAuditEventServiceTest tests=4 failures=0 errors=0 skipped=0 time=0.0s
+# com.example.auditlog.arch.QueryPathReadOnlyRuleTest            tests=2 failures=0 errors=0 skipped=0 time=0.505s
+# com.example.auditlog.query.PaginationWindowShiftIT             tests=4 failures=0 errors=0 skipped=0 time=0.088s
+# com.example.auditlog.query.QueryCharacterizationIT             tests=3 failures=0 errors=0 skipped=0 time=0.017s
+# com.example.auditlog.query.SnapshotBoundaryContractIT          tests=6 failures=0 errors=0 skipped=0 time=0.063s
+# TOTAL tests=34 failures=0 errors=0 skipped=0

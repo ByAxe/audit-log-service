@@ -1,0 +1,28 @@
+# purpose: confirm the homework-3 verification suite detects a broken contract,
+#          i.e. that it is not green by accident
+# command: ./gradlew test
+# tree: throwaway non-git copy of 028d9bbb0d07ca4194486f0a8a96ec06ebb77c14 with ONE injected defect
+# injected defect: QueryAuditEventService#resolveSnapshotId ignores a client-supplied
+#                  snapshotId and recomputes the boundary on every request
+# EXPECTED RESULT: FAIL — and it did fail
+# the mutated tree was deleted after the run and never reached session-4/start
+# date: 2026-09-07T12:18:55Z
+# java: Temurin 21.0.5+11 / gradle wrapper 8.14.4 / docker server 28.3.0
+#
+# --- gradle output (extract) ---
+> Task :test FAILED
+34 tests completed, 6 failed
+BUILD FAILED in 42s
+#
+# --- failing tests, parsed from build/test-results/test/*.xml ---
+#   FAIL QueryAuditEventServiceTest.anExplicitBoundaryIsUsedAsGivenAndNeverRecomputed()
+#   FAIL QueryAuditEventServiceTest.anExplicitZeroBoundaryIsNotTreatedAsAMissingParameter()
+#   FAIL PaginationWindowShiftIT.snapshotIdPinsTheTraversalWhileTheJournalGrows()
+#        [every bounded page reports the count as of the pinned boundary]
+#   FAIL SnapshotBoundaryContractIT.repeatingTheReportedBoundaryExcludesAnEventAppendedMidTraversal()
+#        [every page of the traversal reports the boundary it was asked for]
+#   FAIL SnapshotBoundaryContractIT.theBoundaryHoldsWhenTheActorFilterAlsoMatchesTheAppendedEvent()
+#        [every page of the traversal reports the boundary it was asked for]
+#   FAIL SnapshotBoundaryContractIT.anExplicitZeroBoundaryIsUsedAndReportedUnchanged()
+#        [0 is a boundary the client chose, not a missing parameter to be recomputed]
+# total failing = 6 of 34

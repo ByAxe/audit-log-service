@@ -1,0 +1,26 @@
+# command: ./gradlew test --no-daemon
+# cwd: worktree of ByAxe/audit-log-service at e5ca211dfa0c30f676691b121dd3b802bb53b057
+# date: 2026-09-07T12:09:03Z
+# java: openjdk version "21.0.5" 2024-10-15 LTS (Temurin 21.0.5+11)
+# gradle wrapper: 8.14.4
+# docker server: 28.3.0
+#
+# --- gradle output (extract) ---
+> Task :compileJava
+> Task :processResources
+> Task :classes
+> Task :compileTestJava
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+> Task :test
+BUILD SUCCESSFUL in 51s
+4 actionable tasks: 4 executed
+# --- parsed from build/test-results/test/*.xml ---
+# com.example.auditlog.api.AppendAuditEventIT                    tests=4 failures=0 errors=0 skipped=0 time=0.671s
+# com.example.auditlog.api.QueryAuditEventFilterIT               tests=5 failures=0 errors=0 skipped=0 time=0.102s
+# com.example.auditlog.api.QueryAuditEventIT                     tests=3 failures=0 errors=0 skipped=0 time=0.044s
+# com.example.auditlog.application.append.AppendAuditEventServiceTest tests=3 failures=0 errors=0 skipped=0 time=0.003s
+# com.example.auditlog.arch.QueryPathReadOnlyRuleTest            tests=2 failures=0 errors=0 skipped=0 time=0.848s
+# com.example.auditlog.query.PaginationWindowShiftIT             tests=4 failures=0 errors=0 skipped=0 time=0.163s
+# com.example.auditlog.query.QueryCharacterizationIT             tests=3 failures=0 errors=0 skipped=0 time=0.038s
+# TOTAL tests=24 failures=0 errors=0 skipped=0
