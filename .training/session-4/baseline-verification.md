@@ -2,9 +2,12 @@
 
 What was checked on `session-4/start`, with what command, and what actually came back.
 
-Verified revision: `028d9bbb0d07ca4194486f0a8a96ec06ebb77c14` (the implementation commit).
+Verified revision: `028d9bbb0d07ca4194486f0a8a96ec06ebb77c14` — the implementation commit, and
+the last commit on this branch that changes production code. `git diff 028d9bb -- src/main`
+is empty at the branch tip.
 Base it is compared against: `e5ca211dfa0c30f676691b121dd3b802bb53b057`.
-Documentation commits added afterwards touch no code.
+Later commits add documentation and remove one test assertion (see the review section below).
+The full suite was re-run after each of them, from a clean clone, with the same result.
 
 Environment of these runs: Temurin 21.0.5+11, Gradle wrapper 8.14.4, Docker server 28.3.0,
 macOS. Date: 2026-09-07.
