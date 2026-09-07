@@ -67,9 +67,12 @@ class SnapshotBoundaryContractIT {
         .as("recordedAt descending, then id descending")
         .containsExactly(newest, middle, oldest);
     assertThat(response.totalElements()).isEqualTo(3);
-    assertThat(response.ids())
-        .as("the response is served at the boundary it reports")
-        .allMatch(id -> id <= response.snapshotId());
+    // Nothing here can show that the boundary was *applied* to this first response: S is the
+    // journal maximum, so restricting to `id <= S` and not restricting at all return the same
+    // rows. Asserting `id <= S` over the content would pass against either. That half of the
+    // contract is pinned by QueryAuditEventServiceTest, which reads the boundary the search
+    // actually ran with, and structurally by the read adapter, which uses one field both as the
+    // predicate and as the reported value.
   }
 
   @Test

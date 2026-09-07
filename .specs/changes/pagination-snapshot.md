@@ -89,6 +89,15 @@ arbitrary overlapping concurrent transactions. The verified boundary is narrower
 *a record created after the first GET has completed gets an id greater than S, so it does not
 enter that traversal.*
 
+The gap is concrete, and worth stating rather than glossing over. An id is drawn from
+`audit_events_id_seq` inside the appending transaction, but the row only becomes visible when
+that transaction commits. So an append that takes id 100 and has not yet committed, while a
+later append commits id 101, leaves a reader that sees S=101 serving a page without row 100 —
+and row 100 becomes visible on a later page of the same traversal. That is a narrow race
+window, not the general case the change addresses, and nothing here claims to close it.
+Closing it would need a different mechanism (a commit-ordered boundary or a real transaction
+snapshot) and is out of scope.
+
 S must never be derived from the last row of a page, nor from an event's position in the
 sort order. It is fixed by the first request of a traversal and repeated verbatim afterwards.
 An empty page returned for a supplied S still reports that same S.
