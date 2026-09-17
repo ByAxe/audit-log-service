@@ -1,0 +1,7 @@
+[
+  {"id":"T4","owner":"anna","status":"open"},
+  {"id":"T2","owner":"boris","status":"open"},
+  {"id":"T1","owner":"anna","status":"closed"},
+  {"id":"T5","owner":"anna","status":"open"},
+  {"id":"T3","owner":"boris","status":"closed"}
+]
